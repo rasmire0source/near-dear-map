@@ -1,4 +1,4 @@
-import { joinRoom } from "https://esm.sh/trystero@0.26.0/torrent";
+import { joinRoom } from "https://esm.run/trystero";
 
 // =========================================================================
 // 1. FALLBACK & DYNAMIC ALL-INDIA RAILWAY STATIONS LOADER (DATAMEET GEOJSON)
