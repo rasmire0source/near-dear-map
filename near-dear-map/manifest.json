@@ -1,0 +1,16 @@
+{
+  "name": "Near Dear Map",
+  "short_name": "NearDear",
+  "description": "Real-time multi-modal friend location tracker with station geofencing and offline timeline",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#0F172A",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/854/854878.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

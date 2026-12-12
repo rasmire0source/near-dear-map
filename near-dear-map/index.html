@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Near Dear Map &mdash; Live Transit &amp; Companion Telemetry</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0F172A" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- Formal Website Top Header Bar -->
+  <header class="site-header">
+    <div class="header-left">
+      <a href="/" class="brand">
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-6-5.686-6-10a6 6 0 1 1 12 0c0 4.314-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
+        </span>
+        <span class="brand-text">
+          <strong>Near Dear Map</strong>
+          <small>Companion Transit Telemetry</small>
+        </span>
+      </a>
+
+      <nav class="top-nav" aria-label="Primary Views">
+        <button class="nav-link active" data-tab="live">Live Map</button>
+        <button class="nav-link" data-tab="friends">Companions <span id="navFriendCount" class="count-pill">0</span></button>
+        <button class="nav-link" data-tab="timeline">Day Log</button>
+      </nav>
+    </div>
+
+    <div class="header-right">
+      <div id="netBadge" class="status-chip online" title="Peer-to-peer connection and offline buffer status">
+        <span class="status-dot"></span>
+        <span class="net-text">Connected</span>
+      </div>
+      <button id="btnHeaderInvite" class="btn btn-outline btn-sm hidden" type="button">Copy Invite Link</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- Left Control Panel -->
+    <aside class="control-panel">
+      <!-- PANEL 1: LIVE SESSION -->
+      <section id="tab-live" class="tab-panel active">
+        <!-- Disconnected: Clean Onboarding Form -->
+        <div id="setupCard" class="panel-block">
+          <div class="block-head">
+            <h2>Start Live Trip</h2>
+            <p>Share real-time location across train, bus, bike, or car with automatic station arrival alerts.</p>
+          </div>
+
+          <div class="form-group">
+            <label for="inputName">Your Display Name</label>
+            <input id="inputName" class="input" type="text" placeholder="e.g., Rasmi or Rahul" autocomplete="name" />
+          </div>
+
+          <div class="form-group">
+            <label for="inputRoom">Trip Room Code</label>
+            <div class="input-row">
+              <input id="inputRoom" class="input mono" type="text" placeholder="e.g., PUNE-BBS-01" />
+              <button id="btnGenRoom" class="btn btn-subtle" type="button">Generate</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Travel Mode</label>
+            <div id="modeSelector" class="segmented-grid">
+              <button type="button" class="seg-btn active" data-mode="auto">Auto</button>
+              <button type="button" class="seg-btn" data-mode="train">Train</button>
+              <button type="button" class="seg-btn" data-mode="bus">Bus</button>
+              <button type="button" class="seg-btn" data-mode="bike">Bike</button>
+              <button type="button" class="seg-btn" data-mode="car">Car</button>
+              <button type="button" class="seg-btn" data-mode="walk">Walk</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="inputVehicle">Train or Vehicle Number <span class="opt">(Optional)</span></label>
+            <input id="inputVehicle" class="input" type="text" placeholder="e.g., 12728 Godavari Exp" />
+          </div>
+
+          <button id="btnConnect" class="btn btn-primary btn-block" type="button">
+            Connect &amp; Share Location
+          </button>
+        </div>
+
+        <!-- Connected: Streamlined Active Telemetry -->
+        <div id="activeCard" class="panel-block hidden">
+          <div class="session-top">
+            <div>
+              <span class="live-tag">Session Locked</span>
+              <h2 class="room-title mono" id="activeRoomCode">ND-LIVE-01</h2>
+            </div>
+            <button id="btnCopyRoom" class="btn btn-outline btn-sm" type="button">Share Link</button>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric">
+              <span class="metric-label">Mode</span>
+              <span id="teleMode" class="metric-value">Auto</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Speed</span>
+              <span id="teleSpeed" class="metric-value mono">0 km/h</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Nearest Station</span>
+              <span id="teleStation" class="metric-value">Locating...</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Offline Queue</span>
+              <span id="teleBuffer" class="metric-value mono">0 pts</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Switch Mode</label>
+            <div id="liveModeSwitcher" class="segmented-grid">
+              <button type="button" class="seg-btn" data-mode="auto">Auto</button>
+              <button type="button" class="seg-btn" data-mode="train">Train</button>
+              <button type="button" class="seg-btn" data-mode="bus">Bus</button>
+              <button type="button" class="seg-btn" data-mode="bike">Bike</button>
+              <button type="button" class="seg-btn" data-mode="car">Car</button>
+              <button type="button" class="seg-btn" data-mode="walk">Walk</button>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button id="btnCenterMe" class="btn btn-subtle flex-1" type="button">Locate Me</button>
+            <button id="btnDisconnect" class="btn btn-danger-outline flex-1" type="button">Disconnect</button>
+          </div>
+        </div>
+
+        <!-- Station Arrival Feed -->
+        <div class="panel-block">
+          <div class="section-row">
+            <h3>Station Arrivals</h3>
+            <span class="hint">500m radius</span>
+          </div>
+          <div id="arrivalFeed" class="clean-list">
+            <div class="empty-msg">Arrival notifications will appear automatically when entering a railway station zone.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 2: CONNECTED FRIENDS -->
+      <section id="tab-friends" class="tab-panel">
+        <div class="panel-block">
+          <div class="block-head">
+            <h2>Active Companions</h2>
+            <p>Select any companion to focus the map on their live position.</p>
+          </div>
+          <div id="friendsList" class="clean-list">
+            <div class="empty-msg">Join a trip room to view live companions.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 3: END-OF-DAY LOG -->
+      <section id="tab-timeline" class="tab-panel">
+        <div class="panel-block">
+          <div class="section-row">
+            <div>
+              <h2>End-of-Day Route Log</h2>
+              <p class="sub-note">Recorded locally offline and synced upon reconnection.</p>
+            </div>
+            <button id="btnExportJson" class="btn btn-outline btn-sm" type="button">Export JSON</button>
+          </div>
+
+          <div class="scrubber-panel">
+            <div class="section-row">
+              <span class="scrubber-label">Timeline Replay</span>
+              <span id="scrubberTime" class="mono scrubber-time">--:--</span>
+            </div>
+            <input id="dayScrubber" type="range" min="0" max="0" value="0" class="range-input" />
+          </div>
+
+          <div id="timelineList" class="clean-list tall-list">
+            <div class="empty-msg">No location history recorded today yet.</div>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Full-Height Interactive Map Canvas -->
+    <main class="map-stage">
+      <div id="map"></div>
+      <div class="map-toolbar">
+        <select id="mapStyleSelect" class="toolbar-select" aria-label="Map Theme">
+          <option value="light">Clean Light Map</option>
+          <option value="street">Standard Street Map</option>
+          <option value="dark">Dark Slate Map</option>
+        </select>
+      </div>
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Tab Bar -->
+  <nav class="mobile-tabbar" aria-label="Mobile Navigation">
+    <button class="mob-tab active" data-tab="live">Live Map</button>
+    <button class="mob-tab" data-tab="friends">Companions</button>
+    <button class="mob-tab" data-tab="timeline">Day Log</button>
+  </nav>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
